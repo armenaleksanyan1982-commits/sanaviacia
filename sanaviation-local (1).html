@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Սանավիացիայի կանչեր (նախատիպ)</title>
+<meta name="claude:search" content="Ցուցադրական նախատիպ անհետաձգելի կանչերի համար։ Սեղմում եք փորձնական զանգ, երկու հեռախոս զանգում է, տեքստը հայտնվում է, կանչի քարտը լրացվում է և հաստատվում։ Բոլոր տվյալները հորինված են։">
+<style>
+:root{--bg:#eef2f4;--card:#fff;--ink:#13252e;--soft:#566a73;--line:#cfdae0;--blue:#0b5c7a;--on:#fff;--red:#b3261e;--ok:#1d7a4a}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a20;--card:#182730;--ink:#e6eef1;--soft:#9ab0ba;--line:#2c414c;--blue:#6fc3e0;--on:#08202a;--red:#ff8a80;--ok:#72d3a0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a20;--card:#182730;--ink:#e6eef1;--soft:#9ab0ba;--line:#2c414c;--blue:#6fc3e0;--on:#08202a;--red:#ff8a80;--ok:#72d3a0;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sylfaen,"Noto Sans Armenian",sans-serif}
+main{max-width:920px;margin:auto;padding:20px 14px}
+h1{font-size:26px;margin:0}h2{font-size:17px;margin:0 0 8px}p.note{color:var(--soft);margin:4px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+button{font:inherit;border:0;border-radius:8px;padding:11px 18px;background:var(--blue);color:var(--on);cursor:pointer;margin:0 8px 8px 0}
+button:disabled{opacity:.4;cursor:default}
+.phone{border:2px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px}
+.ring{border-color:var(--red);color:var(--red);font-weight:bold}.on{border-color:var(--ok);color:var(--ok)}
+label{display:block;color:var(--soft);font-size:14px;margin-top:8px}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px}
+#text{min-height:110px}#log{padding-left:18px;margin:0;font-size:14px;color:var(--soft)}
+</style>
+</head>
+<body>
+<main>
+<h1>Սանավիացիայի կանչեր</h1>
+<p class="note">Ցուցադրական նախատիպ՝ հորինված տվյալներով։ Ձայնը գրվում է այս համակարգչի միկրոֆոնով և էջը փակելիս ջնջվում է։ Տեքստը օրինակելի է, AI և իրական զանգ միացված չեն։ Իրական տվյալներ մի գրեք։</p>
+<button id="start">Փորձնական զանգ</button>
+<div class="grid">
+<section><h2>Հեռախոսներ</h2>
+<div class="phone" id="car">Մեքենա՝ ազատ</div>
+<div class="phone" id="doc">Բժիշկ՝ ազատ</div>
+<button id="aCar" disabled>Պատասխանում է մեքենան</button>
+<button id="aDoc" disabled>Պատասխանում է բժիշկը</button>
+<button id="end" disabled>Ավարտել զանգը</button></section>
+<section><h2>Խոսակցության տեքստ</h2><div id="text" aria-live="polite"></div><audio id="player" controls hidden style="width:100%"></audio></section>
+<section><h2>Կանչի քարտ</h2>
+<label>Որտեղից<input id="from"></label>
+<label>Հիվանդ<input id="who"></label>
+<label>Վիճակը<textarea id="state" rows="2"></textarea></label>
+<label>Ժամը<input id="time"></label>
+<button id="ok" disabled style="margin-top:10px">Ստուգեցի, հաստատել</button></section>
+<section><h2>Գործողությունների մատյան</h2><ol id="log"></ol></section>
+</div>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const talk=[["Զանգող","Բարև Ձեզ, զանգում ենք Օրինակելի բուժկենտրոնից։"],["Պատասխանող","Լսում եմ։"],["Զանգող","Հիվանդ Ա, 60 տարեկան, ուժեղ ցավ կրծքավանդակում, ճնշումը ցածր է։"],["Զանգող","Խնդրում ենք տեղափոխման խումբ։"]];
+let timers=[],rec=null,url=null;
+async function startRec(){
+ try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  if($('end').disabled){stream.getTracks().forEach(t=>t.stop());return}
+  const parts=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>parts.push(e.data);
+  rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());url=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));$('player').src=url;$('player').hidden=false;log('Ձայնագրությունը պատրաստ է')};
+  rec.start();log('Ձայնագրությունը սկսվեց')}
+ catch(e){log('Միկրոֆոնը հասանելի չէ, ձայնագրություն չկա')}}
+const now=()=>new Date().toLocaleTimeString('en-GB');
+const log=t=>{const li=document.createElement('li');li.textContent=now()+' '+t;$('log').append(li)};
+const phone=(id,t,c)=>{$(id).textContent=(id=='car'?'Մեքենա՝ ':'Բժիշկ՝ ')+t;$(id).className='phone '+c};
+$('start').onclick=()=>{
+ if(url)URL.revokeObjectURL(url);url=null;rec=null;$('player').hidden=true;$('player').removeAttribute('src');
+ timers.forEach(clearTimeout);timers=[];$('text').textContent='';$('log').textContent='';
+ ['from','who','state','time'].forEach(i=>$(i).value='');
+ phone('car','զանգում է','ring');phone('doc','զանգում է','ring');
+ $('start').disabled=$('ok').disabled=true;$('aCar').disabled=$('aDoc').disabled=false;log('Մուտքային զանգ')};
+function answer(id){
+ const other=id=='car'?'doc':'car',name=id=='car'?'մեքենան':'բժիշկը';
+ phone(id,'խոսում է','on');phone(other,'զանգը վերցված է','');
+ $('aCar').disabled=$('aDoc').disabled=true;$('end').disabled=false;log('Պատասխանեց '+name);startRec();
+ talk.forEach(([w,s],i)=>timers.push(setTimeout(()=>{const p=document.createElement('p');p.textContent=w+'՝ '+s;$('text').append(p)},1200*(i+1))))}
+$('aCar').onclick=()=>answer('car');$('aDoc').onclick=()=>answer('doc');
+$('end').onclick=()=>{
+ if(rec&&rec.state=='recording')rec.stop();
+ timers.forEach(clearTimeout);const got=$('text').children.length;
+ phone('car','ազատ','');phone('doc','ազատ','');
+ $('end').disabled=true;$('start').disabled=false;$('ok').disabled=false;
+ if(got>2){$('from').value='Օրինակելի բուժկենտրոն';$('who').value='Հիվանդ Ա, 60 տարեկան';$('state').value='Ուժեղ ցավ կրծքավանդակում, ցածր ճնշում'}
+ $('time').value=now();log('Զանգն ավարտվեց, քարտի սևագիրը պատրաստ է')};
+$('ok').onclick=()=>{
+ if(!$('from').value.trim()||!$('state').value.trim()){log('Լրացրեք «Որտեղից» և «Վիճակը» դաշտերը');return}
+ $('ok').disabled=true;log('Բժիշկը հաստատեց քարտը')};
+</script>
+</body>
+</html>
